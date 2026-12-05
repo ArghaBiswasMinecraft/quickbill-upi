@@ -1508,6 +1508,14 @@
         console.warn('Cloud initialization skipped:', err);
       }
     }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('activate') === 'pro' && !state.isPro) {
+      openProModal();
+      if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
   }
 
   if (document.readyState === 'loading') {
