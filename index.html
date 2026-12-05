@@ -42,64 +42,64 @@
   <script src="js/signature.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
-<body class="bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+<body class="bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col overflow-x-hidden pb-20 sm:pb-0">
 
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
-          <svg class="w-5 h-5 text-zinc-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-zinc-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
           </svg>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">QuickBill UPI</h1>
-            <span id="planBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">QuickBill UPI</h1>
+            <span id="planBadge" class="hidden min-[420px]:inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700 shrink-0">
               Free
             </span>
           </div>
-          <p class="text-xs text-zinc-400 hidden sm:block truncate">Instant GST Invoices &amp; Scannable UPI QR Codes</p>
+          <p class="text-xs text-zinc-400 hidden md:block truncate">Instant GST Invoices &amp; Scannable UPI QR Codes</p>
         </div>
       </div>
 
       <!-- Top Actions -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <button id="openHistoryBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 transition-colors" title="Saved Invoices &amp; Presets">
-          <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
+        <button id="openHistoryBtn" type="button" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 transition-colors" title="Saved Invoices &amp; Presets">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span class="hidden md:inline">History</span>
           <span id="historyCountBadge" class="px-1.5 py-0.2 rounded-md bg-zinc-800 text-[11px] font-mono text-zinc-300">0</span>
         </button>
 
-        <button id="headerProBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-colors">
-          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <button id="headerProBtn" type="button" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-colors">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
           </svg>
-          <span class="hidden sm:inline">Remove Watermark — ₹299</span>
-          <span class="sm:hidden">Go Pro</span>
+          <span class="hidden xl:inline">Remove Watermark — ₹299</span>
+          <span class="xl:hidden">Pro</span>
         </button>
 
-        <button id="resetInvoiceBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition-colors" title="Reset / New Invoice">
-          <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <button id="resetInvoiceBtn" type="button" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition-colors" title="Reset / New Invoice">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          <span class="hidden lg:inline">Reset / New Invoice</span>
-          <span class="lg:hidden">New</span>
+          <span class="hidden xl:inline">Reset / New Invoice</span>
+          <span class="xl:hidden">New</span>
         </button>
 
-        <button id="whatsappBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors" title="Share via WhatsApp">
+        <button id="whatsappBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors" title="Share via WhatsApp">
           <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.125 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.312-5-4.391-5.156-4.594-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.594.172.297.766 1.266 1.656 2.047 1.141 1.016 2.109 1.328 2.406 1.484.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.266.109 1.703.797 1.984.938.281.141.469.219.547.344.078.125.078.719-.172 1.422z" />
           </svg>
-          <span class="hidden md:inline">Share via WhatsApp</span>
-          <span class="md:hidden">WhatsApp</span>
+          <span class="hidden xl:inline">Share via WhatsApp</span>
+          <span class="xl:hidden">WhatsApp</span>
         </button>
 
-        <button id="downloadPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm shadow-emerald-950/50 transition-colors">
+        <button id="downloadPdfBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm shadow-emerald-950/50 transition-colors">
           <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
@@ -108,12 +108,12 @@
       </div>
     </div>
 
-    <!-- Mobile View Switcher -->
-    <div class="lg:hidden border-t border-zinc-800/80 bg-zinc-900/70 px-4 py-2 flex gap-2">
-      <button id="mobileTabEditor" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white border border-zinc-700 transition-colors">
+    <!-- Mobile / Tablet View Switcher -->
+    <div class="lg:hidden border-t border-zinc-800/80 bg-zinc-900/70 px-3 sm:px-6 py-2 flex gap-2">
+      <button id="mobileTabEditor" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-zinc-800 text-white border border-zinc-700 transition-colors">
         Invoice Editor
       </button>
-      <button id="mobileTabPreview" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 border border-transparent transition-colors">
+      <button id="mobileTabPreview" type="button" class="flex-1 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 border border-transparent transition-colors">
         Live A4 Preview
       </button>
     </div>
@@ -123,11 +123,11 @@
   <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12">
 
     <!-- LEFT PANEL: Invoice Editor -->
-    <section id="editorPanel" class="lg:col-span-5 xl:col-span-5 border-r border-zinc-800/80 bg-zinc-950 p-4 sm:p-6 space-y-5 overflow-y-auto lg:max-h-[calc(100vh-4rem)]">
+    <section id="editorPanel" class="lg:block lg:col-span-5 xl:col-span-5 lg:border-r border-zinc-800/80 bg-zinc-950 p-3.5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto lg:max-h-[calc(100vh-4rem)]">
 
       <!-- 1. Business & UPI Setup -->
       <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 sm:p-5 space-y-4">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-semibold text-white flex items-center gap-2">
               <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-400 text-xs font-mono flex items-center justify-center">1</span>
@@ -135,8 +135,8 @@
             </h2>
             <p class="text-xs text-zinc-400 mt-0.5">Appears on the invoice header &amp; powers your UPI QR</p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <select id="presetSelect" aria-label="Business Presets" class="bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500 max-w-[140px]">
+          <div class="flex items-center gap-1.5 self-start sm:self-auto">
+            <select id="presetSelect" aria-label="Business Presets" class="bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500 max-w-[160px]">
               <option value="">Presets...</option>
             </select>
             <button id="savePresetBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors" title="Save current business details as preset">
@@ -225,24 +225,24 @@
             <input id="clientContact" type="text" placeholder="rohan@acmelabs.in • +91 98..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
           </div>
 
-          <div>
+          <div class="sm:col-span-2">
             <label for="invoiceNumber" class="block text-xs font-medium text-zinc-300 mb-1.5">Invoice Number</label>
             <div class="flex gap-1.5">
               <input id="invoiceNumber" type="text" placeholder="INV-001" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
-              <button id="bumpInvoiceNumBtn" type="button" class="px-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-mono text-zinc-300 transition-colors shrink-0" title="Increment Invoice Number">
+              <button id="bumpInvoiceNumBtn" type="button" class="px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-mono text-zinc-300 transition-colors shrink-0" title="Increment Invoice Number">
                 +1
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="sm:col-span-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3.5">
             <div>
               <label for="invoiceDate" class="block text-xs font-medium text-zinc-300 mb-1.5">Invoice Date</label>
-              <input id="invoiceDate" type="date" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+              <input id="invoiceDate" type="date" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </div>
             <div>
               <label for="dueDate" class="block text-xs font-medium text-zinc-300 mb-1.5">Due Date</label>
-              <input id="dueDate" type="date" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+              <input id="dueDate" type="date" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
             </div>
           </div>
         </div>
@@ -401,7 +401,7 @@
     </section>
 
     <!-- RIGHT PANEL: Live A4 Invoice Preview -->
-    <section id="previewPanel" class="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-zinc-900/50 flex-col items-center p-4 sm:p-6 lg:p-8 overflow-y-auto lg:max-h-[calc(100vh-4rem)]">
+    <section id="previewPanel" class="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-zinc-900/50 flex-col items-center p-3.5 sm:p-6 lg:p-8 overflow-y-auto lg:max-h-[calc(100vh-4rem)]">
       <!-- Preview Toolbar -->
       <div class="w-full max-w-[794px] mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
         <div class="flex items-center gap-2">
@@ -572,9 +572,25 @@
     </section>
   </main>
 
+  <!-- Mobile Sticky Bottom Quick Actions -->
+  <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800 bg-zinc-950/95 backdrop-blur-md px-3 py-2.5 flex items-center gap-2">
+    <button id="mobileWhatsappBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors">
+      <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.125 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.312-5-4.391-5.156-4.594-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.594.172.297.766 1.266 1.656 2.047 1.141 1.016 2.109 1.328 2.406 1.484.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.266.109 1.703.797 1.984.938.281.141.469.219.547.344.078.125.078.719-.172 1.422z" />
+      </svg>
+      <span>WhatsApp</span>
+    </button>
+    <button id="mobileDownloadPdfBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm shadow-emerald-950/50 transition-colors">
+      <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      </svg>
+      <span>Download PDF</span>
+    </button>
+  </div>
+
   <!-- PRO UPGRADE MODAL -->
   <div id="proModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
-    <div class="w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl">
       <div class="p-5 sm:p-6 border-b border-zinc-800 flex items-start justify-between gap-4">
         <div>
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
@@ -676,7 +692,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 left-4 sm:left-auto z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
 
 </body>
 </html>

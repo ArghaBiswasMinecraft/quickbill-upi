@@ -17,6 +17,8 @@
     resetInvoiceBtn: document.getElementById('resetInvoiceBtn'),
     whatsappBtn: document.getElementById('whatsappBtn'),
     downloadPdfBtn: document.getElementById('downloadPdfBtn'),
+    mobileWhatsappBtn: document.getElementById('mobileWhatsappBtn'),
+    mobileDownloadPdfBtn: document.getElementById('mobileDownloadPdfBtn'),
 
     // Mobile Tabs
     mobileTabEditor: document.getElementById('mobileTabEditor'),
@@ -302,20 +304,31 @@
 
     state.items.forEach((item, index) => {
       const row = document.createElement('div');
-      row.className = 'grid grid-cols-12 gap-2 items-center rounded-xl bg-zinc-950/70 sm:bg-transparent p-2.5 sm:p-0 border border-zinc-800/80 sm:border-0';
+      row.className = 'grid grid-cols-12 gap-2 items-end sm:items-center rounded-xl bg-zinc-950/70 sm:bg-transparent p-3 sm:p-0 border border-zinc-800/80 sm:border-0';
       row.dataset.index = String(index);
 
+      const descWrap = document.createElement('div');
+      descWrap.className = 'col-span-12 sm:col-span-6';
+      const descLabel = document.createElement('label');
+      descLabel.className = 'sm:hidden block text-[11px] font-medium text-zinc-400 mb-1';
+      descLabel.textContent = 'Description';
       const descInput = document.createElement('input');
       descInput.type = 'text';
       descInput.value = item.description;
       descInput.placeholder = 'Service or item description';
       descInput.className =
-        'col-span-12 sm:col-span-6 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors';
+        'w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors';
       descInput.addEventListener('input', (e) => {
         state.items[index].description = e.target.value;
         updatePreviewAndTotals();
       });
+      descWrap.append(descLabel, descInput);
 
+      const qtyWrap = document.createElement('div');
+      qtyWrap.className = 'col-span-4 sm:col-span-2';
+      const qtyLabel = document.createElement('label');
+      qtyLabel.className = 'sm:hidden block text-[11px] font-medium text-zinc-400 mb-1';
+      qtyLabel.textContent = 'Qty';
       const qtyInput = document.createElement('input');
       qtyInput.type = 'number';
       qtyInput.min = '0';
@@ -323,12 +336,18 @@
       qtyInput.value = String(item.qty);
       qtyInput.placeholder = 'Qty';
       qtyInput.className =
-        'col-span-4 sm:col-span-2 rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-xs sm:text-sm font-mono text-right text-white focus:outline-none focus:border-emerald-500 transition-colors';
+        'w-full rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-sm font-mono text-right text-white focus:outline-none focus:border-emerald-500 transition-colors';
       qtyInput.addEventListener('input', (e) => {
         state.items[index].qty = Math.max(0, Number(e.target.value) || 0);
         updatePreviewAndTotals();
       });
+      qtyWrap.append(qtyLabel, qtyInput);
 
+      const rateWrap = document.createElement('div');
+      rateWrap.className = 'col-span-6 sm:col-span-3';
+      const rateLabel = document.createElement('label');
+      rateLabel.className = 'sm:hidden block text-[11px] font-medium text-zinc-400 mb-1';
+      rateLabel.textContent = 'Rate (₹)';
       const rateInput = document.createElement('input');
       rateInput.type = 'number';
       rateInput.min = '0';
@@ -336,17 +355,18 @@
       rateInput.value = String(item.rate);
       rateInput.placeholder = 'Rate ₹';
       rateInput.className =
-        'col-span-6 sm:col-span-3 rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-xs sm:text-sm font-mono text-right text-white focus:outline-none focus:border-emerald-500 transition-colors';
+        'w-full rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2 text-sm font-mono text-right text-white focus:outline-none focus:border-emerald-500 transition-colors';
       rateInput.addEventListener('input', (e) => {
         state.items[index].rate = Math.max(0, Number(e.target.value) || 0);
         updatePreviewAndTotals();
       });
+      rateWrap.append(rateLabel, rateInput);
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.title = 'Delete item';
       delBtn.className =
-        'col-span-2 sm:col-span-1 h-9 rounded-xl flex items-center justify-center text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition-colors';
+        'col-span-2 sm:col-span-1 h-[38px] rounded-xl flex items-center justify-center text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 border border-zinc-800 sm:border-transparent hover:border-rose-500/30 transition-colors';
       delBtn.innerHTML = `
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -362,7 +382,7 @@
         updatePreviewAndTotals();
       });
 
-      row.append(descInput, qtyInput, rateInput, delBtn);
+      row.append(descWrap, qtyWrap, rateWrap, delBtn);
       el.lineItemsContainer.appendChild(row);
     });
   }
@@ -484,7 +504,7 @@
 
   function scalePreviewSheet() {
     if (!el.a4PreviewScaler || !el.invoiceSheet) return;
-    if (el.previewPanel.classList.contains('hidden')) return;
+    if (window.getComputedStyle(el.previewPanel).display === 'none') return;
 
     const availableWidth = el.a4PreviewScaler.clientWidth;
     if (!availableWidth) return;
@@ -901,8 +921,8 @@
     // Quick Actions
     el.saveHistoryBtn.addEventListener('click', () => saveCurrentInvoiceToHistory(false));
 
-    el.downloadPdfBtn.addEventListener('click', async () => {
-      const btn = el.downloadPdfBtn;
+    async function handleDownloadPdf(triggerBtn) {
+      const btn = triggerBtn || el.downloadPdfBtn;
       const origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.classList.add('opacity-70', 'cursor-wait');
@@ -921,14 +941,24 @@
         btn.innerHTML = origHtml;
         scalePreviewSheet();
       }
-    });
+    }
 
-    el.whatsappBtn.addEventListener('click', () => {
+    function handleWhatsAppShare() {
       saveCurrentInvoiceToHistory(true);
       const totals = Utils.calculateTotals(state.items, state.invoice.gstRate, state.invoice.discount);
       const url = Export.buildWhatsAppShareUrl(state, totals);
       window.open(url, '_blank', 'noopener,noreferrer');
-    });
+    }
+
+    el.downloadPdfBtn.addEventListener('click', () => handleDownloadPdf(el.downloadPdfBtn));
+    if (el.mobileDownloadPdfBtn) {
+      el.mobileDownloadPdfBtn.addEventListener('click', () => handleDownloadPdf(el.mobileDownloadPdfBtn));
+    }
+
+    el.whatsappBtn.addEventListener('click', handleWhatsAppShare);
+    if (el.mobileWhatsappBtn) {
+      el.mobileWhatsappBtn.addEventListener('click', handleWhatsAppShare);
+    }
 
     el.resetInvoiceBtn.addEventListener('click', () => {
       const nextNum = el.autoIncrementToggle.checked
@@ -1031,7 +1061,11 @@
 
     // Responsive A4 scaling
     if (typeof window.ResizeObserver === 'function') {
-      const ro = new window.ResizeObserver(() => scalePreviewSheet());
+      let rafId = 0;
+      const ro = new window.ResizeObserver(() => {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(() => scalePreviewSheet());
+      });
       ro.observe(el.a4PreviewScaler);
     }
     window.addEventListener('resize', scalePreviewSheet);
