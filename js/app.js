@@ -2,7 +2,7 @@
  * QuickBill UPI — Main Application Controller
  */
 (function () {
-  const { Utils, Storage, QR, Export, Signature } = window.QuickBill;
+  const { Utils, Storage, Cloud, QR, Export, Signature } = window.QuickBill;
 
   // DOM References
   const el = {
@@ -128,6 +128,31 @@
     historyListContainer: document.getElementById('historyListContainer'),
     clearHistoryBtn: document.getElementById('clearHistoryBtn'),
 
+    // Cloud Sync Modal
+    cloudSyncBtn: document.getElementById('cloudSyncBtn'),
+    cloudSyncDot: document.getElementById('cloudSyncDot'),
+    cloudSyncLabel: document.getElementById('cloudSyncLabel'),
+    cloudModal: document.getElementById('cloudModal'),
+    closeCloudModalBtn: document.getElementById('closeCloudModalBtn'),
+    cloudSignedInView: document.getElementById('cloudSignedInView'),
+    cloudSignedOutView: document.getElementById('cloudSignedOutView'),
+    cloudPlanStatus: document.getElementById('cloudPlanStatus'),
+    cloudUserEmail: document.getElementById('cloudUserEmail'),
+    cloudLastSyncText: document.getElementById('cloudLastSyncText'),
+    cloudSyncNowBtn: document.getElementById('cloudSyncNowBtn'),
+    cloudSignOutBtn: document.getElementById('cloudSignOutBtn'),
+    googleSignInBtn: document.getElementById('googleSignInBtn'),
+    magicLinkForm: document.getElementById('magicLinkForm'),
+    magicLinkEmail: document.getElementById('magicLinkEmail'),
+    magicLinkSubmitBtn: document.getElementById('magicLinkSubmitBtn'),
+    magicLinkStatus: document.getElementById('magicLinkStatus'),
+    cloudConfigPanel: document.getElementById('cloudConfigPanel'),
+    cloudConfigSourceBadge: document.getElementById('cloudConfigSourceBadge'),
+    cloudConfigForm: document.getElementById('cloudConfigForm'),
+    supabaseUrlInput: document.getElementById('supabaseUrlInput'),
+    supabaseKeyInput: document.getElementById('supabaseKeyInput'),
+    clearCloudConfigBtn: document.getElementById('clearCloudConfigBtn'),
+
     toastContainer: document.getElementById('toastContainer'),
   };
 
@@ -207,6 +232,43 @@
     }, 2800);
   }
 
+  let profileSyncTimer = 0;
+  let lastCloudSyncAt = '';
+  let cloudSyncInFlight = false;
+
+  function buildCloudProfilePayload() {
+    const proRecord = Storage.getProRecord();
+    return {
+      isPro: state.isPro || proRecord.isPro,
+      licenseKey: proRecord.licenseKey || '',
+      unlockedAt: proRecord.unlockedAt || null,
+      businessName: state.business.name,
+      upiId: state.business.upiId,
+      contact: state.business.contact,
+      gstin: state.business.gstin,
+      logoDataUrl: state.isPro ? state.business.logoDataUrl : '',
+      signatureDataUrl: getActiveSignatureDataUrl(),
+      signatureLabel: state.signature.label,
+    };
+  }
+
+  function scheduleCloudProfilePush() {
+    if (!Cloud || !Cloud.getUser()) return;
+    if (profileSyncTimer) window.clearTimeout(profileSyncTimer);
+    profileSyncTimer = window.setTimeout(async () => {
+      try {
+        await Cloud.pushProfile(buildCloudProfilePayload());
+        lastCloudSyncAt = new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        updateCloudUI();
+      } catch (err) {
+        console.warn('Cloud profile sync failed:', err);
+      }
+    }, 800);
+  }
+
   function persistBusinessIfPro() {
     if (state.isPro) {
       Storage.saveBusinessProfile({
@@ -214,6 +276,7 @@
         signatureDataUrl: getActiveSignatureDataUrl(),
         signatureLabel: state.signature.label,
       });
+      scheduleCloudProfilePush();
     }
   }
 
@@ -267,7 +330,7 @@
     if (state.isPro) {
       el.planBadge.textContent = 'PRO';
       el.planBadge.className =
-        'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
       el.headerProBtn.classList.add('hidden');
       el.proPromoCard.classList.add('hidden');
       el.autoSaveNotice.classList.remove('hidden');
@@ -283,7 +346,7 @@
     } else {
       el.planBadge.textContent = 'Free';
       el.planBadge.className =
-        'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700';
+        'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700 shrink-0';
       el.headerProBtn.classList.remove('hidden');
       el.proPromoCard.classList.remove('hidden');
       el.autoSaveNotice.classList.add('hidden');
@@ -578,6 +641,11 @@
           refreshPresetsDropdown();
           renderHistoryAndPresetsModal();
           showToast('Preset deleted.', 'info');
+          if (Cloud && Cloud.getUser()) {
+            Cloud.deletePreset(preset.id).catch((err) =>
+              console.warn('Cloud preset delete failed:', err)
+            );
+          }
         });
 
         actions.append(applyBtn, delBtn);
@@ -657,6 +725,11 @@
           Storage.deleteHistoryItem(entry.id);
           refreshHistoryBadge();
           renderHistoryAndPresetsModal();
+          if (Cloud && Cloud.getUser()) {
+            Cloud.deleteInvoice(entry.invoiceNumber).catch((err) =>
+              console.warn('Cloud invoice delete failed:', err)
+            );
+          }
         });
 
         actions.append(loadBtn, delBtn);
@@ -684,7 +757,7 @@
   function saveCurrentInvoiceToHistory(silent = false) {
     const totals = Utils.calculateTotals(state.items, state.invoice.gstRate, state.invoice.discount);
     Storage.setLastInvoiceNumber(state.invoice.number);
-    Storage.saveToHistory({
+    const updatedList = Storage.saveToHistory({
       invoiceNumber: state.invoice.number,
       clientName: state.client.name,
       invoiceDate: state.invoice.date,
@@ -693,8 +766,18 @@
       snapshot: JSON.parse(JSON.stringify(state)),
     });
     refreshHistoryBadge();
+    if (Cloud && Cloud.getUser()) {
+      const savedEntry = updatedList.find(
+        (item) => item.invoiceNumber === (state.invoice.number || 'INV-001').trim()
+      );
+      if (savedEntry) {
+        Cloud.upsertInvoice(savedEntry).catch((err) =>
+          console.warn('Cloud invoice sync failed:', err)
+        );
+      }
+    }
     if (!silent) {
-      showToast(`Saved ${state.invoice.number || 'invoice'} to local history.`, 'success');
+      showToast(`Saved ${state.invoice.number || 'invoice'} to history.`, 'success');
     }
   }
 
@@ -717,6 +800,194 @@
 
   function closeHistoryModal() {
     el.historyModal.classList.add('hidden');
+  }
+
+  function updateCloudUI() {
+    if (!Cloud) return;
+    const cfg = Cloud.getConfig();
+    const user = Cloud.getUser();
+
+    if (el.cloudConfigSourceBadge) {
+      if (cfg.source === 'file') {
+        el.cloudConfigSourceBadge.textContent = 'Configured in js/supabase-config.js';
+        el.cloudConfigSourceBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300';
+      } else if (cfg.source === 'local') {
+        el.cloudConfigSourceBadge.textContent = 'Connected locally';
+        el.cloudConfigSourceBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300';
+      } else {
+        el.cloudConfigSourceBadge.textContent = 'Not connected';
+        el.cloudConfigSourceBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400';
+      }
+    }
+
+    if (el.clearCloudConfigBtn) {
+      el.clearCloudConfigBtn.classList.toggle('hidden', cfg.source !== 'local');
+    }
+    if (el.cloudConfigPanel) {
+      el.cloudConfigPanel.classList.toggle('hidden', cfg.source === 'file');
+    }
+    if (cfg.source === 'local') {
+      el.supabaseUrlInput.value = cfg.url;
+      el.supabaseKeyInput.value = cfg.key;
+    }
+
+    if (user) {
+      el.cloudSyncDot.className = cloudSyncInFlight
+        ? 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0'
+        : 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+      el.cloudSyncLabel.textContent = cloudSyncInFlight ? 'Syncing...' : 'Synced';
+      el.cloudSignedInView.classList.remove('hidden');
+      el.cloudSignedOutView.classList.add('hidden');
+      el.cloudUserEmail.textContent = user.email || user.id;
+      el.cloudPlanStatus.textContent = state.isPro ? 'PRO Synced' : 'Free';
+      el.cloudPlanStatus.className = state.isPro
+        ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+        : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300';
+      el.cloudLastSyncText.textContent = lastCloudSyncAt
+        ? `Last synced at ${lastCloudSyncAt}`
+        : 'Connected to Supabase';
+    } else {
+      el.cloudSyncDot.className = cfg.url && cfg.key
+        ? 'w-2 h-2 rounded-full bg-amber-400 shrink-0'
+        : 'w-2 h-2 rounded-full bg-zinc-500 shrink-0';
+      el.cloudSyncLabel.textContent = 'Sync';
+      el.cloudSignedInView.classList.add('hidden');
+      el.cloudSignedOutView.classList.toggle('hidden', !(cfg.url && cfg.key));
+    }
+  }
+
+  function openCloudModal() {
+    el.magicLinkStatus.classList.add('hidden');
+    updateCloudUI();
+    el.cloudModal.classList.remove('hidden');
+  }
+
+  function closeCloudModal() {
+    el.cloudModal.classList.add('hidden');
+  }
+
+  async function performFullCloudSync(showNotice = false) {
+    if (!Cloud || !Cloud.getUser() || cloudSyncInFlight) return;
+    cloudSyncInFlight = true;
+    updateCloudUI();
+
+    try {
+      const [cloudProfile, cloudPresets, cloudInvoices] = await Promise.all([
+        Cloud.pullProfile(),
+        Cloud.pullPresets(),
+        Cloud.pullInvoices(),
+      ]);
+
+      // 1. Merge Pro status & Business profile
+      const localPro = Storage.getProRecord();
+      const cloudIsPro = Boolean(cloudProfile && cloudProfile.is_pro);
+      const mergedIsPro = localPro.isPro || cloudIsPro;
+
+      if (mergedIsPro && !localPro.isPro) {
+        Storage.setProStatus(
+          (cloudProfile && cloudProfile.pro_license_key) || 'CLOUD-PRO',
+          cloudProfile && cloudProfile.pro_unlocked_at
+        );
+      }
+      state.isPro = mergedIsPro;
+
+      if (cloudProfile) {
+        const localSavedBiz = Storage.getBusinessProfile();
+        const shouldHydrateFromCloud =
+          !localSavedBiz ||
+          (!localSavedBiz.upiId && cloudProfile.upi_id) ||
+          (cloudProfile.updated_at &&
+            (!localSavedBiz.updatedAt ||
+              new Date(cloudProfile.updated_at) > new Date(localSavedBiz.updatedAt)));
+
+        if (shouldHydrateFromCloud) {
+          if (cloudProfile.business_name) state.business.name = cloudProfile.business_name;
+          if (cloudProfile.upi_id) state.business.upiId = cloudProfile.upi_id;
+          if (cloudProfile.contact) state.business.contact = cloudProfile.contact;
+          if (cloudProfile.gstin) state.business.gstin = cloudProfile.gstin;
+          if (mergedIsPro && cloudProfile.logo_data_url) {
+            state.business.logoDataUrl = cloudProfile.logo_data_url;
+          }
+          if (cloudProfile.signature_label) {
+            state.signature.label = cloudProfile.signature_label;
+          }
+          if (cloudProfile.signature_data_url) {
+            state.signature.mode = 'upload';
+            state.signature.uploadDataUrl = cloudProfile.signature_data_url;
+          }
+          if (mergedIsPro) {
+            Storage.saveBusinessProfile({
+              ...state.business,
+              signatureDataUrl: getActiveSignatureDataUrl(),
+              signatureLabel: state.signature.label,
+            });
+          }
+        }
+      }
+
+      await Cloud.pushProfile(buildCloudProfilePayload());
+
+      // 2. Merge Presets (by name + upiId)
+      const localPresets = Storage.getPresets();
+      const presetMap = new Map();
+      [...cloudPresets, ...localPresets].forEach((p) => {
+        const key = `${(p.name || '').trim().toLowerCase()}|${(p.upiId || '').trim().toLowerCase()}`;
+        const existing = presetMap.get(key);
+        if (!existing || new Date(p.updatedAt || 0) > new Date(existing.updatedAt || 0)) {
+          presetMap.set(key, p);
+        }
+      });
+      const mergedPresets = Array.from(presetMap.values()).slice(0, 20);
+      Storage.replacePresets(mergedPresets);
+      await Promise.all(
+        mergedPresets
+          .filter((lp) => !cloudPresets.some((cp) => cp.id === lp.id))
+          .map((lp) => Cloud.upsertPreset(lp))
+      );
+
+      // 3. Merge Invoice History (by invoiceNumber)
+      const localHistory = Storage.getHistory();
+      const invMap = new Map();
+      [...cloudInvoices, ...localHistory].forEach((inv) => {
+        const key = (inv.invoiceNumber || '').trim();
+        if (!key) return;
+        const existing = invMap.get(key);
+        if (!existing || new Date(inv.savedAt || 0) > new Date(existing.savedAt || 0)) {
+          invMap.set(key, inv);
+        }
+      });
+      const mergedHistory = Array.from(invMap.values())
+        .sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0))
+        .slice(0, 50);
+      Storage.replaceHistory(mergedHistory);
+      await Promise.all(
+        mergedHistory
+          .filter((lh) => !cloudInvoices.some((ci) => ci.invoiceNumber === lh.invoiceNumber))
+          .map((lh) => Cloud.upsertInvoice(lh))
+      );
+
+      syncInputsFromState();
+      updateProUI();
+      refreshPresetsDropdown();
+      refreshHistoryBadge();
+      updatePreviewAndTotals();
+
+      lastCloudSyncAt = new Date().toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      if (showNotice) {
+        showToast('Cloud sync complete!', 'success');
+      }
+    } catch (err) {
+      console.error('Cloud sync failed:', err);
+      if (showNotice) {
+        showToast(err.message || 'Cloud sync failed.', 'error');
+      }
+    } finally {
+      cloudSyncInFlight = false;
+      updateCloudUI();
+    }
   }
 
   // Event Binding
@@ -750,9 +1021,21 @@
         el.bizName.focus();
         return;
       }
-      Storage.savePreset(state.business);
+      const nextPresets = Storage.savePreset(state.business);
       refreshPresetsDropdown();
       showToast(`Saved "${state.business.name.trim()}" preset!`, 'success');
+      if (Cloud && Cloud.getUser() && nextPresets.length > 0) {
+        const cleanName = state.business.name.trim().toLowerCase();
+        const cleanUpi = (state.business.upiId || '').trim().toLowerCase();
+        const savedPreset = nextPresets.find(
+          (p) => p.name.toLowerCase() === cleanName && p.upiId.toLowerCase() === cleanUpi
+        );
+        if (savedPreset) {
+          Cloud.upsertPreset(savedPreset).catch((err) =>
+            console.warn('Cloud preset sync failed:', err)
+          );
+        }
+      }
     });
 
     el.presetSelect.addEventListener('change', (e) => {
@@ -1007,6 +1290,11 @@
       Storage.setProStatus(normalized);
       state.isPro = true;
       persistBusinessIfPro();
+      if (Cloud && Cloud.getUser()) {
+        Cloud.pushProfile(buildCloudProfilePayload()).catch((err) =>
+          console.warn('Cloud Pro sync failed:', err)
+        );
+      }
       updateProUI();
       updatePreviewAndTotals();
       closeProModal();
@@ -1024,6 +1312,85 @@
       refreshHistoryBadge();
       renderHistoryAndPresetsModal();
       showToast('Invoice history cleared.', 'info');
+      if (Cloud && Cloud.getUser()) {
+        Cloud.clearInvoices().catch((err) =>
+          console.warn('Cloud invoice clear failed:', err)
+        );
+      }
+    });
+
+    // Cloud Sync Modal triggers
+    el.cloudSyncBtn.addEventListener('click', openCloudModal);
+    el.closeCloudModalBtn.addEventListener('click', closeCloudModal);
+    el.cloudModal.addEventListener('click', (e) => {
+      if (e.target === el.cloudModal) closeCloudModal();
+    });
+
+    el.cloudConfigForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        Cloud.saveLocalConfig(el.supabaseUrlInput.value, el.supabaseKeyInput.value);
+        await Cloud.init((event, user) => {
+          updateCloudUI();
+          if (user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+            performFullCloudSync(false);
+          }
+        });
+        updateCloudUI();
+        showToast('Supabase project connected! Sign in with Google or Email.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Failed to connect Supabase.', 'error');
+      }
+    });
+
+    el.clearCloudConfigBtn.addEventListener('click', () => {
+      Cloud.clearLocalConfig();
+      el.supabaseUrlInput.value = '';
+      el.supabaseKeyInput.value = '';
+      updateCloudUI();
+      showToast('Disconnected local Supabase config.', 'info');
+    });
+
+    el.googleSignInBtn.addEventListener('click', async () => {
+      try {
+        await Cloud.signInWithGoogle();
+      } catch (err) {
+        showToast(err.message || 'Google sign-in failed.', 'error');
+      }
+    });
+
+    el.magicLinkForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = el.magicLinkEmail.value.trim();
+      el.magicLinkSubmitBtn.disabled = true;
+      el.magicLinkSubmitBtn.textContent = 'Sending...';
+      try {
+        await Cloud.signInWithMagicLink(email);
+        el.magicLinkStatus.textContent = `Magic sign-in link sent to ${email}. Check your inbox!`;
+        el.magicLinkStatus.className = 'text-xs text-emerald-300';
+        el.magicLinkStatus.classList.remove('hidden');
+      } catch (err) {
+        el.magicLinkStatus.textContent = err.message || 'Could not send magic link.';
+        el.magicLinkStatus.className = 'text-xs text-rose-400';
+        el.magicLinkStatus.classList.remove('hidden');
+      } finally {
+        el.magicLinkSubmitBtn.disabled = false;
+        el.magicLinkSubmitBtn.textContent = 'Send Link';
+      }
+    });
+
+    el.cloudSyncNowBtn.addEventListener('click', () => performFullCloudSync(true));
+
+    el.cloudSignOutBtn.addEventListener('click', async () => {
+      try {
+        await Cloud.signOut();
+        lastCloudSyncAt = '';
+        updateCloudUI();
+        closeCloudModal();
+        showToast('Signed out of cloud sync.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Sign out failed.', 'error');
+      }
     });
 
     // Escape closes modals
@@ -1031,6 +1398,7 @@
       if (e.key === 'Escape') {
         closeProModal();
         closeHistoryModal();
+        closeCloudModal();
       }
     });
 
@@ -1072,7 +1440,7 @@
   }
 
   // Initialize App
-  function init() {
+  async function init() {
     if (state.isPro && state.signature.uploadDataUrl) {
       state.signature.mode = 'upload';
     }
@@ -1093,6 +1461,23 @@
     refreshHistoryBadge();
     bindEvents();
     updatePreviewAndTotals();
+    updateCloudUI();
+
+    if (Cloud && Cloud.isConfigured()) {
+      try {
+        const user = await Cloud.init((event, nextUser) => {
+          updateCloudUI();
+          if (nextUser && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+            performFullCloudSync(false);
+          }
+        });
+        if (user) {
+          performFullCloudSync(false);
+        }
+      } catch (err) {
+        console.warn('Cloud initialization skipped:', err);
+      }
+    }
   }
 
   if (document.readyState === 'loading') {

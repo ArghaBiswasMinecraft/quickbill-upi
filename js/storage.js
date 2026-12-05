@@ -34,16 +34,24 @@ window.QuickBill.Storage = (function () {
     }
   }
 
-  function getProStatus() {
-    const data = safeRead(KEYS.PRO, { isPro: false, licenseKey: '' });
-    return Boolean(data && data.isPro);
+  function getProRecord() {
+    const data = safeRead(KEYS.PRO, { isPro: false, licenseKey: '', unlockedAt: null });
+    return {
+      isPro: Boolean(data && data.isPro),
+      licenseKey: (data && data.licenseKey) || '',
+      unlockedAt: (data && data.unlockedAt) || null,
+    };
   }
 
-  function setProStatus(licenseKey) {
+  function getProStatus() {
+    return getProRecord().isPro;
+  }
+
+  function setProStatus(licenseKey, unlockedAt) {
     return safeWrite(KEYS.PRO, {
       isPro: true,
-      licenseKey,
-      unlockedAt: new Date().toISOString(),
+      licenseKey: licenseKey || '',
+      unlockedAt: unlockedAt || new Date().toISOString(),
     });
   }
 
@@ -104,9 +112,19 @@ window.QuickBill.Storage = (function () {
     return next;
   }
 
+  function replacePresets(list) {
+    safeWrite(KEYS.PRESETS, Array.isArray(list) ? list.slice(0, 20) : []);
+    return getPresets();
+  }
+
   function getHistory() {
     const list = safeRead(KEYS.HISTORY, []);
     return Array.isArray(list) ? list : [];
+  }
+
+  function replaceHistory(list) {
+    safeWrite(KEYS.HISTORY, Array.isArray(list) ? list.slice(0, 50) : []);
+    return getHistory();
   }
 
   function saveToHistory(entry) {
@@ -155,6 +173,7 @@ window.QuickBill.Storage = (function () {
   }
 
   return {
+    getProRecord,
     getProStatus,
     setProStatus,
     getBusinessProfile,
@@ -162,7 +181,9 @@ window.QuickBill.Storage = (function () {
     getPresets,
     savePreset,
     deletePreset,
+    replacePresets,
     getHistory,
+    replaceHistory,
     saveToHistory,
     deleteHistoryItem,
     clearHistory,
