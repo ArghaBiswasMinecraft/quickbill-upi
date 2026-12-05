@@ -10,7 +10,7 @@ Zero-backend instant GST invoice & dynamic UPI QR code generator for Indian free
 - **Authorized Signature**: Draw a signature using mouse/trackpad/touch on a high-DPI canvas pad or upload a signature image, rendered directly on the A4 invoice and PDF export.
 - **Free vs. Pro (`₹299` One-Time)**:
   - Free tier adds a subtle footer watermark on preview & PDF exports.
-  - Pro unlock (demo key `PRO299` or `QB-XXXX-XXXX` format) removes the watermark, unlocks Brand Logo upload, and auto-saves business details in `localStorage`.
+  - Pro unlock verifies a unique single-use Razorpay Payment ID (`pay_...`) via Netlify Function (`netlify/functions/verify-payment.js`) + `@netlify/blobs` (`redeemed-licenses` store) to prevent key sharing, removes the watermark, unlocks Brand Logo upload, and auto-saves business details in `localStorage`.
 - **Cross-Device Cloud Sync (Supabase)**: Optional Google Sign-In & Email Magic Link syncs Pro status, business profile, logo, signature, presets, and invoice history across devices via Postgres + Row Level Security (`supabase/schema.sql`).
 - **Quick Actions**: High-resolution A4 PDF export (`<InvoiceNumber>.pdf` via `html2pdf.js`), WhatsApp payment summary share (`wa.me`), Invoice History & Business Presets, and Reset / New Invoice.
 

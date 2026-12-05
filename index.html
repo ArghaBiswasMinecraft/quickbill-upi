@@ -647,15 +647,17 @@
           </a>
         </div>
 
-        <!-- Step 2: License Key -->
+        <!-- Step 2: Single-Use Razorpay Payment ID Verification -->
         <form id="licenseForm" class="space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label for="licenseKeyInput" class="text-xs font-semibold text-zinc-300">Step 2: Enter License Key</label>
-            <span class="text-[11px] font-mono text-zinc-400">Demo key: <button type="button" id="fillDemoKeyBtn" class="text-amber-300 hover:underline font-semibold">PRO299</button></span>
+          <div>
+            <label for="licenseKeyInput" class="block text-xs font-semibold text-zinc-300">Step 2: Verify Razorpay Payment ID</label>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+              After paying ₹299 on Razorpay, copy your Razorpay Payment ID (starts with <code class="font-mono text-zinc-300">pay_...</code>) from your confirmation screen or email receipt and paste it below.
+            </p>
           </div>
-          <div class="flex gap-2">
-            <input id="licenseKeyInput" type="text" placeholder="PRO299 or QB-XXXX-XXXX" class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono uppercase text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400" />
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm transition-colors shrink-0">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="licenseKeyInput" type="text" placeholder="Enter Razorpay Payment ID (e.g., pay_P9xK2mL8qR4vT1)" class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400" />
+            <button id="unlockSubmitBtn" type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm transition-colors shrink-0">
               Unlock
             </button>
           </div>

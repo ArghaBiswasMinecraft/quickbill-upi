@@ -118,7 +118,7 @@
     closeProModalBtn: document.getElementById('closeProModalBtn'),
     licenseForm: document.getElementById('licenseForm'),
     licenseKeyInput: document.getElementById('licenseKeyInput'),
-    fillDemoKeyBtn: document.getElementById('fillDemoKeyBtn'),
+    unlockSubmitBtn: document.getElementById('unlockSubmitBtn'),
     licenseErrorMsg: document.getElementById('licenseErrorMsg'),
 
     // History Modal
@@ -1273,32 +1273,62 @@
     el.proModal.addEventListener('click', (e) => {
       if (e.target === el.proModal) closeProModal();
     });
-    el.fillDemoKeyBtn.addEventListener('click', () => {
-      el.licenseKeyInput.value = 'PRO299';
-      el.licenseErrorMsg.classList.add('hidden');
-    });
 
-    el.licenseForm.addEventListener('submit', (e) => {
+    el.licenseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const { valid, normalized } = Utils.validateLicenseKey(el.licenseKeyInput.value);
-      if (!valid) {
-        el.licenseErrorMsg.textContent = 'Invalid license key. Enter PRO299 or a valid QB-XXXX-XXXX key.';
+      el.licenseErrorMsg.classList.add('hidden');
+
+      const paymentId = el.licenseKeyInput.value.trim();
+      if (!paymentId) {
+        el.licenseErrorMsg.textContent = 'Please enter your Razorpay Payment ID (starts with pay_...).';
         el.licenseErrorMsg.classList.remove('hidden');
         return;
       }
 
-      Storage.setProStatus(normalized);
-      state.isPro = true;
-      persistBusinessIfPro();
-      if (Cloud && Cloud.getUser()) {
-        Cloud.pushProfile(buildCloudProfilePayload()).catch((err) =>
-          console.warn('Cloud Pro sync failed:', err)
-        );
+      const submitBtn = el.unlockSubmitBtn;
+      const origLabel = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-70', 'cursor-wait');
+      submitBtn.textContent = 'Verifying payment...';
+
+      try {
+        const res = await fetch('/.netlify/functions/verify-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paymentId }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.valid) {
+          el.licenseErrorMsg.textContent =
+            data.error || 'Could not verify this Razorpay Payment ID.';
+          el.licenseErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        Storage.setProStatus(paymentId);
+        state.isPro = true;
+        persistBusinessIfPro();
+        if (Cloud && Cloud.getUser()) {
+          Cloud.pushProfile(buildCloudProfilePayload()).catch((err) =>
+            console.warn('Cloud Pro sync failed:', err)
+          );
+        }
+        updateProUI();
+        updatePreviewAndTotals();
+        closeProModal();
+        showToast('QuickBill UPI Pro unlocked! Watermark removed & auto-save enabled.', 'success');
+      } catch (err) {
+        console.error('Payment verification error:', err);
+        el.licenseErrorMsg.textContent =
+          'Network error while verifying payment. Please try again.';
+        el.licenseErrorMsg.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-70', 'cursor-wait');
+        submitBtn.textContent = origLabel;
       }
-      updateProUI();
-      updatePreviewAndTotals();
-      closeProModal();
-      showToast('QuickBill UPI Pro unlocked! Watermark removed & auto-save enabled.', 'success');
     });
 
     // History Modal triggers
