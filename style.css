@@ -1,0 +1,98 @@
+/* QuickBill UPI — Print & A4 Sheet Styling */
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Native date input calendar icon dark theme tweak */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+  cursor: pointer;
+}
+
+/* Crisp A4 dimensions: 210mm x 297mm (~794px x 1123px at 96dpi) */
+.a4-scaler {
+  width: 100%;
+  overflow: visible;
+}
+
+.a4-sheet {
+  width: 794px;
+  min-height: 1123px;
+  padding: 48px 52px;
+  box-sizing: border-box;
+  transform-origin: top center;
+}
+
+/* Ensure crisp QR canvas/image rendering */
+#upiQrContainer img,
+#upiQrContainer canvas {
+  display: block;
+  width: 108px !important;
+  height: 108px !important;
+  image-rendering: pixelated;
+}
+
+/* Clean PDF export helper state */
+.a4-sheet.pdf-exporting {
+  transform: none !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* Native browser print support */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  header,
+  #editorPanel,
+  #proModal,
+  #historyModal,
+  #toastContainer,
+  #previewPanel > div:first-child {
+    display: none !important;
+  }
+
+  #previewPanel {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .a4-scaler {
+    height: auto !important;
+  }
+
+  .a4-sheet {
+    transform: none !important;
+    box-shadow: none !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+  }
+}

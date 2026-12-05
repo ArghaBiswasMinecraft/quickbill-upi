@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickBill UPI — Instant Invoice &amp; Dynamic UPI QR Generator</title>
+  <meta name="description" content="Zero-backend instant GST invoice &amp; dynamic UPI QR code generator built for Indian freelancers, tutors, and small businesses." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- QRCode.js & html2pdf.js CDNs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+
+  <!-- Modular Application Scripts -->
+  <script src="js/utils.js" defer></script>
+  <script src="js/storage.js" defer></script>
+  <script src="js/qr.js" defer></script>
+  <script src="js/pdf.js" defer></script>
+  <script src="js/signature.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
+          <svg class="w-5 h-5 text-zinc-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">QuickBill UPI</h1>
+            <span id="planBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700">
+              Free
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400 hidden sm:block truncate">Instant GST Invoices &amp; Scannable UPI QR Codes</p>
+        </div>
+      </div>
+
+      <!-- Top Actions -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="openHistoryBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 transition-colors" title="Saved Invoices &amp; Presets">
+          <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden md:inline">History</span>
+          <span id="historyCountBadge" class="px-1.5 py-0.2 rounded-md bg-zinc-800 text-[11px] font-mono text-zinc-300">0</span>
+        </button>
+
+        <button id="headerProBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-colors">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+          <span class="hidden sm:inline">Remove Watermark — ₹299</span>
+          <span class="sm:hidden">Go Pro</span>
+        </button>
+
+        <button id="resetInvoiceBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 transition-colors" title="Reset / New Invoice">
+          <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span class="hidden lg:inline">Reset / New Invoice</span>
+          <span class="lg:hidden">New</span>
+        </button>
+
+        <button id="whatsappBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors" title="Share via WhatsApp">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.125 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.312-5-4.391-5.156-4.594-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.141-.313.297-.141.594.172.297.766 1.266 1.656 2.047 1.141 1.016 2.109 1.328 2.406 1.484.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.266.109 1.703.797 1.984.938.281.141.469.219.547.344.078.125.078.719-.172 1.422z" />
+          </svg>
+          <span class="hidden md:inline">Share via WhatsApp</span>
+          <span class="md:hidden">WhatsApp</span>
+        </button>
+
+        <button id="downloadPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-sm shadow-emerald-950/50 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile View Switcher -->
+    <div class="lg:hidden border-t border-zinc-800/80 bg-zinc-900/70 px-4 py-2 flex gap-2">
+      <button id="mobileTabEditor" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white border border-zinc-700 transition-colors">
+        Invoice Editor
+      </button>
+      <button id="mobileTabPreview" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 border border-transparent transition-colors">
+        Live A4 Preview
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Split-Screen Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12">
+
+    <!-- LEFT PANEL: Invoice Editor -->
+    <section id="editorPanel" class="lg:col-span-5 xl:col-span-5 border-r border-zinc-800/80 bg-zinc-950 p-4 sm:p-6 space-y-5 overflow-y-auto lg:max-h-[calc(100vh-4rem)]">
+
+      <!-- 1. Business & UPI Setup -->
+      <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-400 text-xs font-mono flex items-center justify-center">1</span>
+              Business &amp; UPI Setup
+            </h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Appears on the invoice header &amp; powers your UPI QR</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="presetSelect" aria-label="Business Presets" class="bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500 max-w-[140px]">
+              <option value="">Presets...</option>
+            </select>
+            <button id="savePresetBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors" title="Save current business details as preset">
+              Save
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label for="bizName" class="block text-xs font-medium text-zinc-300 mb-1.5">Business / Freelancer Name</label>
+            <input id="bizName" type="text" placeholder="e.g., Aarav Design Studio" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+          </div>
+
+          <div>
+            <label for="bizUpi" class="block text-xs font-medium text-zinc-300 mb-1.5">
+              UPI ID (<code class="text-emerald-400 font-mono">pa</code>) <span class="text-rose-400">*</span>
+            </label>
+            <input id="bizUpi" type="text" placeholder="e.g., aarav@okicici" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+          </div>
+
+          <div>
+            <label for="bizContact" class="block text-xs font-medium text-zinc-300 mb-1.5">Phone / Email</label>
+            <input id="bizContact" type="text" placeholder="+91 98765 43210 • hello@studio.in" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+          </div>
+
+          <div>
+            <label for="bizGstin" class="block text-xs font-medium text-zinc-300 mb-1.5">GSTIN <span class="text-zinc-500 font-normal">(Optional)</span></label>
+            <input id="bizGstin" type="text" maxlength="15" placeholder="22AAAAA0000A1Z5" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono uppercase text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+          </div>
+
+          <!-- Brand Logo Upload (Pro Feature) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-medium text-zinc-300">Brand Logo</label>
+              <span id="logoProTag" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                PRO
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="logoUploadTrigger" type="button" class="flex-1 flex items-center justify-center gap-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-dashed border-zinc-700 hover:border-emerald-500/60 px-3 py-2 text-xs font-medium text-zinc-300 transition-colors">
+                <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span id="logoUploadLabel">Unlock Logo Upload</span>
+              </button>
+              <input id="logoFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+              <button id="removeLogoBtn" type="button" class="hidden px-2.5 py-2 rounded-xl bg-zinc-950 hover:bg-rose-500/10 border border-zinc-800 hover:border-rose-500/40 text-xs text-zinc-400 hover:text-rose-300 transition-colors" title="Remove Logo">
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="autoSaveNotice" class="hidden text-[11px] text-emerald-400/90 flex items-center gap-1.5 pt-1">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Pro active — Business Name, UPI ID, GSTIN &amp; Logo auto-saved locally.</span>
+        </div>
+      </div>
+
+      <!-- 2. Client & Invoice Metadata -->
+      <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-400 text-xs font-mono flex items-center justify-center">2</span>
+              Client &amp; Invoice Details
+            </h2>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none">
+            <input id="autoIncrementToggle" type="checkbox" checked class="rounded bg-zinc-950 border-zinc-700 text-emerald-500 focus:ring-emerald-500/30" />
+            <span>Auto-increment #</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="clientName" class="block text-xs font-medium text-zinc-300 mb-1.5">Client Name / Company</label>
+            <input id="clientName" type="text" placeholder="e.g., Rohan Mehta / Acme Labs" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+          </div>
+
+          <div>
+            <label for="clientContact" class="block text-xs font-medium text-zinc-300 mb-1.5">Client Email / Phone</label>
+            <input id="clientContact" type="text" placeholder="rohan@acmelabs.in • +91 98..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+          </div>
+
+          <div>
+            <label for="invoiceNumber" class="block text-xs font-medium text-zinc-300 mb-1.5">Invoice Number</label>
+            <div class="flex gap-1.5">
+              <input id="invoiceNumber" type="text" placeholder="INV-001" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors" />
+              <button id="bumpInvoiceNumBtn" type="button" class="px-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-mono text-zinc-300 transition-colors shrink-0" title="Increment Invoice Number">
+                +1
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="invoiceDate" class="block text-xs font-medium text-zinc-300 mb-1.5">Invoice Date</label>
+              <input id="invoiceDate" type="date" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </div>
+            <div>
+              <label for="dueDate" class="block text-xs font-medium text-zinc-300 mb-1.5">Due Date</label>
+              <input id="dueDate" type="date" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Line Items & Tax Calculator -->
+      <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-400 text-xs font-mono flex items-center justify-center">3</span>
+              Line Items &amp; Tax (INR ₹)
+            </h2>
+          </div>
+          <button id="addItemBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Item
+          </button>
+        </div>
+
+        <!-- Line Items Header (Desktop) -->
+        <div class="hidden sm:grid grid-cols-12 gap-2 px-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+          <div class="col-span-6">Description</div>
+          <div class="col-span-2 text-right">Qty</div>
+          <div class="col-span-3 text-right">Rate (₹)</div>
+          <div class="col-span-1"></div>
+        </div>
+
+        <!-- Line Items List -->
+        <div id="lineItemsContainer" class="space-y-2.5"></div>
+
+        <!-- Tax, Discount & Summary Controls -->
+        <div class="pt-3 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="gstRate" class="block text-xs font-medium text-zinc-300 mb-1.5">GST Rate</label>
+            <select id="gstRate" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors">
+              <option value="0">0% (No GST)</option>
+              <option value="5">5% GST</option>
+              <option value="12">12% GST</option>
+              <option value="18">18% GST</option>
+              <option value="28">28% GST</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="discountAmount" class="block text-xs font-medium text-zinc-300 mb-1.5">Discount (₹)</label>
+            <input id="discountAmount" type="number" min="0" step="1" placeholder="0" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="invoiceNotes" class="block text-xs font-medium text-zinc-300 mb-1.5">Payment Notes / Terms <span class="text-zinc-500 font-normal">(Optional)</span></label>
+            <input id="invoiceNotes" type="text" placeholder="Thank you for your business. Please pay via UPI before due date." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" />
+          </div>
+        </div>
+
+        <!-- Editor Totals Strip -->
+        <div class="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3.5 space-y-1.5 text-xs">
+          <div class="flex justify-between text-zinc-400">
+            <span>Subtotal</span>
+            <span id="editorSubtotal" class="font-mono text-zinc-200">₹0.00</span>
+          </div>
+          <div class="flex justify-between text-zinc-400">
+            <span>Discount</span>
+            <span id="editorDiscount" class="font-mono text-zinc-200">-₹0.00</span>
+          </div>
+          <div class="flex justify-between text-zinc-400">
+            <span id="editorGstLabel">GST (0%)</span>
+            <span id="editorGstAmount" class="font-mono text-zinc-200">₹0.00</span>
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-zinc-800 text-sm font-semibold text-white">
+            <span>Grand Total</span>
+            <span id="editorGrandTotal" class="font-mono text-base text-emerald-400">₹0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Authorized Signature -->
+      <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-400 text-xs font-mono flex items-center justify-center">4</span>
+              Authorized Signature
+            </h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Draw with mouse/touch or upload a signature image</p>
+          </div>
+          <div class="inline-flex rounded-lg bg-zinc-950 p-0.5 border border-zinc-800">
+            <button id="sigModeDrawBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-800 text-white transition-colors">
+              Draw
+            </button>
+            <button id="sigModeUploadBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors">
+              Upload
+            </button>
+          </div>
+        </div>
+
+        <!-- Draw Signature Pad -->
+        <div id="sigDrawPanel" class="space-y-2">
+          <div class="relative rounded-xl bg-white border border-zinc-700 overflow-hidden h-32">
+            <canvas id="signaturePad" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+            <div id="signaturePadPlaceholder" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-zinc-400 text-xs select-none">
+              <span>Sign here with mouse, trackpad, or touch</span>
+              <span class="w-48 border-b border-dashed border-zinc-300 mt-4"></span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-zinc-500">Transparent PNG rendered on invoice</span>
+            <button id="clearSignaturePadBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors">
+              Clear Pad
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload Signature Panel -->
+        <div id="sigUploadPanel" class="hidden space-y-2.5">
+          <div class="flex items-center gap-2">
+            <button id="sigUploadTrigger" type="button" class="flex-1 flex items-center justify-center gap-2 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-dashed border-zinc-700 hover:border-emerald-500/60 px-3 py-3 text-xs font-medium text-zinc-300 transition-colors">
+              <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span id="sigUploadLabel">Upload Signature Image (PNG/JPG)</span>
+            </button>
+            <input id="sigFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+            <button id="removeSigUploadBtn" type="button" class="hidden px-3 py-3 rounded-xl bg-zinc-950 hover:bg-rose-500/10 border border-zinc-800 hover:border-rose-500/40 text-xs text-zinc-400 hover:text-rose-300 transition-colors">
+              Remove
+            </button>
+          </div>
+          <div id="sigUploadPreviewBox" class="hidden rounded-xl bg-white border border-zinc-700 p-2 h-24 flex items-center justify-center">
+            <img id="sigUploadPreviewImg" src="" alt="Uploaded Signature Preview" class="max-h-full max-w-full object-contain" />
+          </div>
+        </div>
+
+        <div>
+          <label for="signatureLabelInput" class="block text-xs font-medium text-zinc-300 mb-1.5">Signatory Label</label>
+          <input id="signatureLabelInput" type="text" placeholder="Authorized Signatory" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" />
+        </div>
+      </div>
+
+      <!-- Free vs Pro Upgrade Card (hidden when Pro is active) -->
+      <div id="proPromoCard" class="rounded-2xl bg-gradient-to-br from-amber-500/10 via-zinc-900 to-zinc-900 border border-amber-500/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            QuickBill UPI Pro — ₹299 One-Time
+          </div>
+          <p class="text-xs text-zinc-300 leading-relaxed">Remove the PDF footer watermark, upload your brand logo, and auto-save your business profile &amp; UPI ID forever.</p>
+        </div>
+        <button id="promoUpgradeBtn" type="button" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-zinc-950 transition-colors">
+          Remove Watermark — ₹299
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Live A4 Invoice Preview -->
+    <section id="previewPanel" class="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-zinc-900/50 flex-col items-center p-4 sm:p-6 lg:p-8 overflow-y-auto lg:max-h-[calc(100vh-4rem)]">
+      <!-- Preview Toolbar -->
+      <div class="w-full max-w-[794px] mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-medium text-zinc-300">Live A4 Invoice Preview</span>
+          <span class="text-zinc-500">• 210 × 297 mm</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="saveHistoryBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium transition-colors">
+            Save to History
+          </button>
+          <span id="qrStatusPill" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 font-mono text-[11px]">
+            UPI QR Ready
+          </span>
+        </div>
+      </div>
+
+      <!-- Responsive A4 Scale Viewport -->
+      <div id="a4PreviewScaler" class="a4-scaler w-full flex justify-center">
+        <!-- Crisp White Print-Ready A4 Sheet -->
+        <article id="invoiceSheet" class="a4-sheet bg-white text-zinc-900 shadow-2xl shadow-black/60 rounded-sm flex flex-col justify-between">
+          <!-- Upper Content -->
+          <div>
+            <!-- Invoice Header -->
+            <div class="flex items-start justify-between gap-6 pb-6 border-b-2 border-zinc-900">
+              <div class="flex items-start gap-4 min-w-0">
+                <div id="previewLogoWrap" class="hidden shrink-0 w-16 h-16 rounded-lg border border-zinc-200 bg-zinc-50 overflow-hidden flex items-center justify-center p-1">
+                  <img id="previewLogoImg" src="" alt="Business Logo" class="max-w-full max-h-full object-contain" />
+                </div>
+                <div class="min-w-0">
+                  <h2 id="previewBizName" class="text-2xl font-extrabold tracking-tight text-zinc-950 break-words">Your Business Name</h2>
+                  <p id="previewBizContact" class="text-xs text-zinc-600 mt-1 break-words"></p>
+                  <p id="previewBizGstinWrap" class="hidden text-xs font-mono text-zinc-700 mt-1">
+                    GSTIN: <span id="previewBizGstin" class="font-semibold"></span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Tax Invoice</div>
+                <div id="previewInvoiceNumber" class="text-xl font-mono font-bold text-zinc-950 mt-0.5">INV-001</div>
+              </div>
+            </div>
+
+            <!-- Client & Dates Strip -->
+            <div class="grid grid-cols-2 gap-6 py-5 border-b border-zinc-200">
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Billed To</div>
+                <div id="previewClientName" class="text-sm font-bold text-zinc-900 mt-1">Client Name</div>
+                <div id="previewClientContact" class="text-xs text-zinc-600 mt-0.5 break-words"></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-right">
+                <div>
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Invoice Date</div>
+                  <div id="previewInvoiceDate" class="text-xs font-semibold text-zinc-900 mt-1 font-mono">—</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Due Date</div>
+                  <div id="previewDueDate" class="text-xs font-semibold text-zinc-900 mt-1 font-mono">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Line Items Table -->
+            <div class="mt-6">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="border-b-2 border-zinc-200 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                    <th class="py-2.5 pr-3 w-8">#</th>
+                    <th class="py-2.5 pr-3">Item Description</th>
+                    <th class="py-2.5 px-3 text-right w-20">Qty</th>
+                    <th class="py-2.5 px-3 text-right w-28">Rate</th>
+                    <th class="py-2.5 pl-3 text-right w-32">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="previewItemsBody" class="divide-y divide-zinc-100 text-xs text-zinc-800">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Payment QR + Totals Split -->
+            <div class="mt-8 pt-6 border-t border-zinc-200 grid grid-cols-12 gap-6 items-start">
+              <!-- UPI QR Code Box -->
+              <div class="col-span-7">
+                <div class="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 flex items-center gap-4">
+                  <div class="shrink-0 bg-white p-2 rounded-lg border border-zinc-200 shadow-sm w-[124px] h-[124px] flex items-center justify-center">
+                    <div id="upiQrContainer" class="flex items-center justify-center"></div>
+                    <div id="upiQrEmpty" class="hidden text-center text-[10px] leading-snug text-zinc-400 px-2">
+                      Enter UPI ID to generate scannable QR
+                    </div>
+                  </div>
+                  <div class="min-w-0 space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+                      Instant UPI Pay
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 leading-snug">
+                      Scan with GPay, PhonePe, Paytm, or any UPI app
+                    </div>
+                    <div class="text-[11px] text-zinc-600 font-mono break-all">
+                      UPI ID: <span id="previewUpiId" class="font-semibold text-zinc-900">—</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-600 font-mono">
+                      Payable: <span id="previewQrAmount" class="font-bold text-zinc-950">₹0.00</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="previewNotesWrap" class="mt-4">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Notes &amp; Terms</div>
+                  <p id="previewNotes" class="text-xs text-zinc-600 mt-1 leading-relaxed"></p>
+                </div>
+              </div>
+
+              <!-- Financial Summary -->
+              <div class="col-span-5 space-y-2 text-xs">
+                <div class="flex justify-between py-1 text-zinc-600">
+                  <span>Subtotal</span>
+                  <span id="previewSubtotal" class="font-mono font-medium text-zinc-900">₹0.00</span>
+                </div>
+                <div id="previewDiscountRow" class="hidden flex justify-between py-1 text-zinc-600">
+                  <span>Discount</span>
+                  <span id="previewDiscount" class="font-mono font-medium text-rose-700">-₹0.00</span>
+                </div>
+                <div id="previewTaxableRow" class="hidden flex justify-between py-1 text-zinc-600">
+                  <span>Taxable Value</span>
+                  <span id="previewTaxable" class="font-mono font-medium text-zinc-900">₹0.00</span>
+                </div>
+                <div id="previewGstRow" class="flex justify-between py-1 text-zinc-600">
+                  <span id="previewGstLabel">GST (0%)</span>
+                  <span id="previewGstAmount" class="font-mono font-medium text-zinc-900">₹0.00</span>
+                </div>
+                <div class="flex justify-between items-baseline pt-3 mt-2 border-t-2 border-zinc-900">
+                  <span class="text-sm font-bold text-zinc-950">Grand Total</span>
+                  <span id="previewGrandTotal" class="text-xl font-mono font-extrabold text-zinc-950">₹0.00</span>
+                </div>
+                <div class="text-[10px] text-right text-zinc-500">All amounts in Indian Rupees (INR)</div>
+              </div>
+            </div>
+
+            <!-- Authorized Signature Block -->
+            <div class="mt-8 pt-4 flex justify-end">
+              <div class="w-60 text-center">
+                <div class="h-16 flex items-end justify-center pb-1.5">
+                  <img id="previewSignatureImg" src="" alt="Authorized Signature" class="hidden max-h-14 max-w-full object-contain" />
+                </div>
+                <div class="border-t border-zinc-400 pt-1.5">
+                  <div id="previewSignatureLabel" class="text-[11px] font-semibold text-zinc-800">Authorized Signatory</div>
+                  <div id="previewSignatureBiz" class="text-[10px] text-zinc-500 truncate">For Your Business Name</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sheet Footer / Watermark -->
+          <footer class="pt-6 mt-8 border-t border-zinc-200 flex items-center justify-between text-[10px] text-zinc-400">
+            <div id="previewWatermark" class="font-medium text-zinc-500">
+              Generated free with QuickBill UPI • Upgrade to Pro to remove branding
+            </div>
+            <div id="previewProFooter" class="hidden font-medium text-zinc-400">
+              Authorized Electronic Invoice
+            </div>
+            <div class="font-mono text-zinc-400">INR • UPI</div>
+          </footer>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- PRO UPGRADE MODAL -->
+  <div id="proModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <div class="w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-zinc-800 flex items-start justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
+            One-Time Lifetime Unlock
+          </span>
+          <h3 id="proModalTitle" class="text-lg font-bold text-white">Upgrade to QuickBill UPI Pro — ₹299</h3>
+          <p class="text-xs text-zinc-400 mt-1">Pay once, unlock forever on this browser.</p>
+        </div>
+        <button id="closeProModalBtn" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <ul class="space-y-2.5 text-xs sm:text-sm text-zinc-200">
+          <li class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Remove QuickBill footer watermark on all PDF exports
+          </li>
+          <li class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Unlock Brand Logo upload on your invoice header
+          </li>
+          <li class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Auto-save Business Name, UPI ID, GSTIN &amp; Logo locally
+          </li>
+        </ul>
+
+        <!-- Step 1: Razorpay Link -->
+        <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-4 space-y-3">
+          <div class="text-xs font-semibold text-zinc-300">Step 1: Complete One-Time Payment</div>
+          <a href="https://rzp.io/l/YOUR_LINK" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm transition-colors">
+            <span>Pay ₹299 via Razorpay</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- Step 2: License Key -->
+        <form id="licenseForm" class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="licenseKeyInput" class="text-xs font-semibold text-zinc-300">Step 2: Enter License Key</label>
+            <span class="text-[11px] font-mono text-zinc-400">Demo key: <button type="button" id="fillDemoKeyBtn" class="text-amber-300 hover:underline font-semibold">PRO299</button></span>
+          </div>
+          <div class="flex gap-2">
+            <input id="licenseKeyInput" type="text" placeholder="PRO299 or QB-XXXX-XXXX" class="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm font-mono uppercase text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm transition-colors shrink-0">
+              Unlock
+            </button>
+          </div>
+          <p id="licenseErrorMsg" class="hidden text-xs text-rose-400"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY & PRESETS MODAL -->
+  <div id="historyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="w-full max-w-2xl rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="p-5 border-b border-zinc-800 flex items-center justify-between gap-4">
+        <div>
+          <h3 id="historyModalTitle" class="text-base sm:text-lg font-bold text-white">Invoice History &amp; Business Presets</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Stored locally in your browser's <code class="font-mono text-zinc-300">localStorage</code></p>
+        </div>
+        <button id="closeHistoryModalBtn" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- Saved Business Presets -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">Saved Business Presets</h4>
+          <div id="presetsListContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- Invoice History -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Saved Invoices</h4>
+            <button id="clearHistoryBtn" type="button" class="text-xs text-rose-400 hover:text-rose-300 transition-colors">Clear All</button>
+          </div>
+          <div id="historyListContainer" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+</body>
+</html>
